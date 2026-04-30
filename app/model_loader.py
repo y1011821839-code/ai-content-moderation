@@ -24,12 +24,12 @@ def get_redis_client():
 def load_model():
     global _model
     if _model is None:
-        logger.info("Loading model...")
+        logger.info("Loading model %s...", settings.MODEL_NAME)
         # 使用 pipeline 加载预训练模型，top_k=None 表示返回所有标签的概率
         _model = pipeline(
             "text-classification",
-            model="unitary/toxic-bert",   #毒性检测模型
-            top_k=None
+            model=settings.MODEL_NAME,   #毒性检测模型
+            top_k=settings.TOP_K
         )
         logger.info("Model loaded.")
     return _model

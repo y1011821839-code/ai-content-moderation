@@ -5,9 +5,18 @@ load_dotenv()  # 加载 .env 文件（如果有）
 
 class Settings:
     # 模型名称
-    MODEL_NAME: str = os.getenv("MODEL_NAME", "unitary/toxic-bert")
+    MODEL_NAME: str = os.getenv("MODEL_NAME", "textdetox/xlmr-large-toxicity-classifier")
+
     # 违规阈值
     TOXIC_THRESHOLD: float = float(os.getenv("TOXIC_THRESHOLD", "0.5"))
+
+    # 返回 top-k 标签（None 表示返回全部）
+    _top_k_raw = os.getenv("TOP_K", "None")
+    if _top_k_raw.strip().lower() == "none":
+        TOP_K: int | None = None
+    else:
+        TOP_K: int = int(_top_k_raw)
+
     # 日志级别
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
 
