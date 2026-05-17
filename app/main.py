@@ -1,6 +1,7 @@
 import uuid
 import json
 import logging
+import asyncio
 from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app import schemas, models, database
@@ -23,7 +24,10 @@ app = FastAPI(title="AI Content Moderation API", version="1.0.1")
 async def check_text(request: schemas.CheckRequest):
     """实时审核单条文本"""
     logger.info(f"Received text: {request.text[:50]}...")
-    is_violation, confidence, details = moderate_text(request.text, settings.TOXIC_THRESHOLD)
+    # 在线程池中运行同步的 moderate_text，避免阻塞事件循环
+    is_violation, confidence, details = await asyncio.to_thread(
+        moderate_text, request.text, settings.TOXIC_THRESHOLD
+    )
     result = schemas.ModerationResult(
         is_violation=is_violation,
         confidence=confidence,

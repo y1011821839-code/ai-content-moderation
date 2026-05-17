@@ -27,6 +27,27 @@ services:
       timeout: 5s
       retries: 5
 
+  model_server:
+      build:
+        context: .
+        dockerfile: docker/Dockerfile.model_server
+      environment:
+        - POSTGRES_HOST=db
+        - REDIS_HOST=redis
+        - MODEL_NAME=${MODEL_NAME:-textdetox/xlmr-large-toxicity-classifier}
+        - TOP_K=${TOP_K:-None}
+      ports:
+        - "8001:8001"  # 暴露端口
+      volumes:
+        - ./app:/app/app
+        - hf_cache:/root/.cache/huggingface  # 共享模型缓存
+      command: uvicorn app.model_server:app --host 0.0.0.0 --port 8001
+      healthcheck:
+        test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+        interval: 10s
+        timeout: 5s
+        retries: 10
+
   web:
     build:
       context: .
@@ -36,10 +57,13 @@ services:
     environment:
       - POSTGRES_HOST=db
       - REDIS_HOST=redis
+      - MODEL_SERVER_URL=http://model_server:8001/predict
     depends_on:
       db:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      model_server:           # 等待模型服务就绪
         condition: service_healthy
     volumes:
       - ./app:/app/app
@@ -51,10 +75,13 @@ services:
     environment:
       - POSTGRES_HOST=db
       - REDIS_HOST=redis
+      - MODEL_SERVER_URL=http://model_server:8001/predict
     depends_on:
       db:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      model_server:           # 等待模型服务就绪
         condition: service_healthy
     volumes:
       - ./app:/app/app
@@ -62,3 +89,4 @@ services:
 
 volumes:
   postgres_data:
+  hf_cache:

@@ -2,6 +2,7 @@ import logging
 from transformers import pipeline
 import json
 import redis
+import httpx
 from app.config import settings
 
 logger = logging.getLogger(__name__)
@@ -47,10 +48,19 @@ def moderate_text(text: str, threshold: float = 0.5):
                 return data["is_violation"], data["confidence"], data["details"]
             except Exception as e:
                 logger.warning(f"Failed to parse cached result: {e}")
-    #调用模型
-    model = load_model()
-    # 模型返回格式：[{'label': 'toxic', 'score': 0.9}, ...]
-    predictions = model(text)[0]  # 取第一个（因为输入是单条文本）
+    # HTTP 调用模型服务
+    try:
+        with httpx.Client(timeout=30.0) as client:
+            response = client.post(
+                settings.MODEL_SERVER_URL,
+                json={"text": text}
+            )
+            response.raise_for_status()
+            predictions = response.json()["predictions"]
+    except Exception as e:
+        logger.error(f"Model server request failed: {e}")
+        raise
+
     details = {p['label']: p['score'] for p in predictions}
     # 只要任一类别超过阈值就视为违规
     is_violation = any(score > threshold for score in details.values())

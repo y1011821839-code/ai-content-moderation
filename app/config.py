@@ -30,4 +30,7 @@ class Settings:
     REDIS_HOST: str = os.getenv("REDIS_HOST", "redis")
     REDIS_PORT: int = int(os.getenv("REDIS_PORT", "6379"))
     REDIS_URL: str = f"redis://{REDIS_HOST}:{REDIS_PORT}/0"
+
+    MODEL_SERVER_URL: str = os.getenv("MODEL_SERVER_URL", "http://model_server:8001/predict")
+
 settings = Settings()
