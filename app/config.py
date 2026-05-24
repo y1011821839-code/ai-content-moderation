@@ -13,7 +13,7 @@ class Settings:
     # 返回 top-k 标签（None 表示返回全部）
     _top_k_raw = os.getenv("TOP_K", "None")
     if _top_k_raw.strip().lower() == "none":
-        TOP_K: int | None = None
+        TOP_K: int | None = None  #非法字符会崩溃，需要改进
     else:
         TOP_K: int = int(_top_k_raw)
 
